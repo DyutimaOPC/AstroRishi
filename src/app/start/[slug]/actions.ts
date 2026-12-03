@@ -56,26 +56,43 @@ export async function submitQuestionnaire(_prev: StartState, form: FormData): Pr
     }
   }
 
-  const order = await store.createOrder({
-    product_slug: slug,
-    state: 'NEW',
-    amount: PRODUCTS[slug].price,
-    full_name: answers.fullName ?? 'Customer',
-    dob: answers.dob,
-    phone: answers.phone,
-    email: answers.email,
-    attribution,
-  });
-  await store.saveAnswers(order.id, answers);
-  assertTransition('NEW', 'QUESTIONNAIRE_COMPLETED');
-  await store.updateOrder(order.id, { state: 'QUESTIONNAIRE_COMPLETED' });
+  let order;
+  try {
+    order = await store.createOrder({
+      product_slug: slug,
+      state: 'NEW',
+      amount: PRODUCTS[slug].price,
+      full_name: answers.fullName ?? 'Customer',
+      dob: answers.dob,
+      phone: answers.phone,
+      email: answers.email,
+      attribution,
+    });
+  } catch (e) {
+    console.error('[submitQuestionnaire] createOrder failed:', e);
+    return { error: 'Something went wrong saving your order. Please try again.', values: raw };
+  }
+
+  try {
+    await store.saveAnswers(order.id, answers);
+    assertTransition('NEW', 'QUESTIONNAIRE_COMPLETED');
+    await store.updateOrder(order.id, { state: 'QUESTIONNAIRE_COMPLETED' });
+  } catch (e) {
+    console.error('[submitQuestionnaire] saveAnswers/updateOrder failed:', e);
+    return { error: 'Something went wrong saving your answers. Please try again.', values: raw };
+  }
 
   if (computed) {
-    await store.saveReport({
-      order_id: order.id, version: 1, computed, sections: null,
-      engine_version: (computed as { engineVersion: string }).engineVersion, claims_passed: false,
-    });
+    try {
+      await store.saveReport({
+        order_id: order.id, version: 1, computed, sections: null,
+        engine_version: (computed as { engineVersion: string }).engineVersion, claims_passed: false,
+      });
+    } catch (e) {
+      console.error('[submitQuestionnaire] saveReport failed:', e);
+    }
   }
-  await store.track('questionnaire_completed', { orderId: order.id, product: slug });
+  try { await store.track('questionnaire_completed', { orderId: order.id, product: slug }); }
+  catch { /* tracking is not worth failing an order */ }
   redirect(`/checkout/${order.id}`);
 }
