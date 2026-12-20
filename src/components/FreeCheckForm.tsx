@@ -3,6 +3,7 @@
 import { useActionState, useRef } from 'react';
 import { runFreeCheck, type CheckState } from '@/app/check/actions';
 import { Lock } from './icons';
+import { trackCustom } from './Analytics';
 
 const INITIAL: CheckState = { error: null };
 const pad = (s: string) => s.padStart(2, '0');
@@ -18,6 +19,8 @@ export function FreeCheckForm({ compact = false }: { compact?: boolean }) {
       ref={formRef}
       action={action}
       onSubmit={() => {
+        // Lead fires on the result page, once the server has accepted the details.
+        trackCustom('SubmitFreeCheck');
         try {
           const fd = new FormData(formRef.current!);
           sessionStorage.setItem('astrorishi_prefill', JSON.stringify({

@@ -3,18 +3,24 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, Lock } from './icons';
+import { track, trackCustom } from './Analytics';
 
 declare global {
   interface Window { Razorpay?: new (options: Record<string, unknown>) => { open: () => void } }
 }
 
-export function PayButton({ orderId, amountLabel, devMode }: { orderId: string; amountLabel: string; devMode: boolean }) {
+export function PayButton({ orderId, productSlug, amount, amountLabel, devMode }: {
+  orderId: string; productSlug: string; amount: number; amountLabel: string; devMode: boolean;
+}) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const product = { content_ids: [productSlug], value: amount, currency: 'INR' };
+
   async function pay() {
     setBusy(true); setError(null);
+    track('AddPaymentInfo', product);
     try {
       if (devMode) {
         const res = await fetch('/api/dev/pay', {
@@ -42,10 +48,15 @@ export function PayButton({ orderId, amountLabel, devMode }: { orderId: string; 
         prefill: { name: o.name, email: o.email, contact: o.phone },
         theme: { color: '#BE3A2B' },
         handler: () => router.push(`/thank-you/${orderId}`),
-        modal: { ondismiss: () => { setBusy(false); setError('Payment was cancelled. Nothing has been charged.'); } },
+        modal: { ondismiss: () => {
+          trackCustom('PaymentCancelled', product);
+          setBusy(false); setError('Payment was cancelled. Nothing has been charged.');
+        } },
       }).open();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Something went wrong.');
+      const message = e instanceof Error ? e.message : 'Something went wrong.';
+      trackCustom('PaymentFailed', { ...product, reason: message.slice(0, 80) });
+      setError(message);
       setBusy(false);
     }
   }

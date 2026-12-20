@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { Header, Footer } from '@/components/Chrome';
 import { Wizard } from '@/components/Wizard';
 import { Cover } from '@/components/Cover';
+import { TrackEvent } from '@/components/TrackEvent';
 import { PRODUCTS, PRODUCT_SLUGS, isProductSlug, rupees } from '@/lib/config/products';
 import { QUESTIONNAIRES } from '@/lib/questions';
 
@@ -18,6 +19,7 @@ export default async function StartPage({ params }: { params: Promise<{ slug: st
 
   return (
     <>
+      <TrackEvent name="AddToCart" params={{ content_ids: [p.slug], content_name: p.name, content_type: 'product', value: p.price, currency: 'INR' }} />
       <Header />
       <main className="wrap grid max-w-[1000px] gap-10 py-8 lg:grid-cols-[1fr_260px] lg:gap-14 lg:py-12">
         <Wizard slug={slug} questionnaire={QUESTIONNAIRES[slug]} productName={p.name} />

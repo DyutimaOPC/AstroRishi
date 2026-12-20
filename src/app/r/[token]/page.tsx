@@ -5,6 +5,7 @@ import { NameNumerologyReport } from '@/components/report/NameNumerologyReport';
 import { CareerRelationshipReport } from '@/components/report/CareerRelationshipReport';
 import { ArrowRight, Whatsapp } from '@/components/icons';
 import { PrintReport } from '@/components/PrintReport';
+import { TrackEvent } from '@/components/TrackEvent';
 import { Logo } from '@/components/Logo';
 import { store } from '@/lib/store';
 import { PRODUCTS, liveProducts, rupees } from '@/lib/config/products';
@@ -34,6 +35,7 @@ export default async function ReportPage({ params }: { params: Promise<{ token: 
 
   return (
     <div className="bg-paper-2 pb-10">
+      <TrackEvent name="ViewReport" custom params={{ content_ids: [p.slug] }} />
       <div className="noprint sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 bg-ink px-5 py-3 text-[#B8B0A6] lg:px-10">
         <div className="flex items-center gap-3.5">
           <Link href="/" className="flex items-center gap-2 text-haldi hover:text-haldi">

@@ -50,7 +50,7 @@ export function MobileNav() {
 
       {open && (
         <div className="fixed inset-0 top-[calc(var(--header-h,110px))] z-40 bg-paper">
-          <nav className="wrap flex flex-col gap-1 py-6">
+          <nav data-cta-region="menu" className="wrap flex flex-col gap-1 py-6">
             {NAV.map((n) => (
               <Link
                 key={n.href}

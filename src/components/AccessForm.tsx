@@ -3,13 +3,14 @@
 import { useActionState } from 'react';
 import { findMyReport, type AccessState } from '@/app/access/actions';
 import { ArrowRight } from './icons';
+import { trackCustom } from './Analytics';
 
 const INITIAL: AccessState = { error: null };
 
 export function AccessForm() {
   const [state, action, pending] = useActionState(findMyReport, INITIAL);
   return (
-    <form action={action} className="flex flex-col gap-4 border border-ink bg-paper-card p-6 sm:p-8">
+    <form action={action} onSubmit={() => trackCustom('RequestReportAccess')} className="flex flex-col gap-4 border border-ink bg-paper-card p-6 sm:p-8">
       <label className="flex flex-col gap-1.5">
         <span className="lbl">Order number</span>
         <input name="reference" required placeholder="JN-2026-0417" autoComplete="off" className="field font-mono" />

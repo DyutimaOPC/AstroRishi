@@ -1,8 +1,10 @@
+import { createHash } from 'node:crypto';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { AnnouncementBar, Header, Footer } from '@/components/Chrome';
 import { Cover } from '@/components/Cover';
+import { TrackEvent } from '@/components/TrackEvent';
 import { ArrowRight, Lock } from '@/components/icons';
 import { compute } from '@/lib/numerology';
 import { PRODUCTS, rupees } from '@/lib/config/products';
@@ -41,9 +43,12 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
   const c = compute({ fullName: found.fullName, dob: found.dob });
   const p = PRODUCTS['name-numerology'];
   const band = c.nameAnalysis.current.verdict;
+  // The id is the visitor's name and birth date in base64, so Meta gets a hash of it, never the id itself.
+  const leadId = `lead-${createHash('sha256').update(id).digest('hex').slice(0, 16)}`;
 
   return (
     <>
+      <TrackEvent name="Lead" eventId={leadId} params={{ content_name: 'Free name check', content_category: 'free_check' }} />
       <AnnouncementBar />
       <Header />
       <main className="wrap flex max-w-[760px] flex-col gap-6 py-10 lg:py-14">

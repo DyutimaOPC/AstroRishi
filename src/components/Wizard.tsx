@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useRef, useState } from 'react';
 import { submitQuestionnaire, type StartState } from '@/app/start/[slug]/actions';
 import { ArrowLeft, ArrowRight, Lock } from './icons';
+import { trackCustom } from './Analytics';
 import { satisfies, type Questionnaire, type Field } from '@/lib/questions/types';
 
 const INITIAL: StartState = { error: null };
@@ -80,7 +81,11 @@ export function Wizard({ slug, questionnaire, productName }: {
   const next = () => {
     const { gaps, note } = unanswered();
     setMissing(gaps); setRuleNote(note);
-    if (!gaps.length) { setI(i + 1); setMissing([]); setRuleNote(null); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    if (!gaps.length) {
+      // One event per finished step shows where people drop out of the questionnaire.
+      trackCustom('QuestionnaireStep', { product: slug, step: String(i + 1), step_id: step.id, of: String(steps.length) });
+      setI(i + 1); setMissing([]); setRuleNote(null); window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   };
 
   return (
@@ -88,6 +93,7 @@ export function Wizard({ slug, questionnaire, productName }: {
       onSubmit={(e) => {
         const { gaps, note } = unanswered();
         if (gaps.length) { e.preventDefault(); setMissing(gaps); setRuleNote(note); return; }
+        trackCustom('SubmitQuestionnaire', { product: slug, content_ids: [slug] });
         // Read attribution at submit time rather than into state on mount —
         // it is write-once data the form carries, not something React renders.
         try {
@@ -147,12 +153,16 @@ export function Wizard({ slug, questionnaire, productName }: {
             <ArrowLeft size={18} />
           </button>
         )}
+        {/* Distinct keys matter: without them React reuses one <button> and flips
+            its type to "submit" while the Continue click is still being handled,
+            so the browser submits the form and the last step opens already
+            showing "Please answer these". */}
         {last ? (
-          <button type="submit" disabled={pending} className="btn flex-1 disabled:opacity-60">
+          <button key="submit" type="submit" disabled={pending} className="btn flex-1 disabled:opacity-60">
             {pending ? 'Saving…' : 'Continue to payment'} <ArrowRight size={17} />
           </button>
         ) : (
-          <button type="button" onClick={next} className="btn flex-1">Continue <ArrowRight size={17} /></button>
+          <button key="next" type="button" onClick={next} className="btn flex-1">Continue <ArrowRight size={17} /></button>
         )}
       </div>
 

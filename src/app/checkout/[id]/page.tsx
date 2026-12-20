@@ -58,7 +58,8 @@ export default async function CheckoutPage({ params }: { params: Promise<{ id: s
           <span className="font-mono text-[10px] uppercase tracking-[.12em] text-ink-3">Order {order.reference}</span>
         </div>
 
-        <PayButton orderId={order.id} amountLabel={rupees(order.amount)} devMode={!configured.razorpay()} />
+        <PayButton orderId={order.id} productSlug={p.slug} amount={order.amount}
+          amountLabel={rupees(order.amount)} devMode={!configured.razorpay()} />
       </main>
       <Footer />
     </>
