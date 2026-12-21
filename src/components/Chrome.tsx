@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { SITE, CONSULTATION_ENABLED } from '@/lib/config/site';
-import { liveProducts } from '@/lib/config/products';
+import { currentSale, longDate, SHOW_SALE_END_DATE } from '@/lib/config/sales';
+import { liveProducts, fromPrice } from '@/lib/config/products';
 import { Card, Chat, Shield, User, Whatsapp } from './icons';
 import { Logo } from './Logo';
 import { MobileNav } from './MobileNav';
@@ -14,12 +15,13 @@ const NAV = [
 ];
 
 export function AnnouncementBar() {
+  const sale = currentSale();
   return (
     <div className="bg-ink py-2.5 text-paper-2">
       <div className="wrap flex flex-wrap items-center justify-center gap-x-3.5 gap-y-1 text-center">
-        <span className="font-mono text-[11px] uppercase tracking-[.18em] text-haldi">Launch offer</span>
+        <span className="font-mono text-[11px] uppercase tracking-[.18em] text-haldi">{sale?.name ?? 'Personalised reports'}</span>
         <span className="text-[13.5px]">
-          60% off every report — ends {SITE.offerEndsOn}
+          Reports from {fromPrice()}{sale && SHOW_SALE_END_DATE ? ` — ends ${longDate(sale.until)}` : ''}
         </span>
       </div>
     </div>

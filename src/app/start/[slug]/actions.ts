@@ -1,12 +1,14 @@
 'use server';
 
 import { redirect } from 'next/navigation';
+import { cookies } from 'next/headers';
 import { store } from '@/lib/store';
 import { PRODUCTS, isProductSlug } from '@/lib/config/products';
 import { QUESTIONNAIRES } from '@/lib/questions';
 import { schemaFor } from '@/lib/questions/types';
 import { compute } from '@/lib/numerology';
 import { assertTransition } from '@/lib/orders/state';
+import { LEAD_COOKIE, readAttribution } from '@/lib/attribution';
 
 export interface StartState {
   error: string | null;
@@ -28,11 +30,14 @@ export async function submitQuestionnaire(_prev: StartState, form: FormData): Pr
   const raw: Record<string, string> = {};
   for (const [k, v] of form.entries()) if (!k.startsWith('__')) raw[k] = String(v);
 
-  let attribution: Record<string, string> | undefined;
+  // Attribution and the lead link are nice to have, never a reason to fail an order.
+  let attribution: ReturnType<typeof readAttribution>;
+  let leadId: string | undefined;
   try {
-    const j = String(form.get('__attribution') ?? '');
-    if (j) attribution = JSON.parse(j) as Record<string, string>;
-  } catch { /* attribution is nice to have, never a reason to fail an order */ }
+    const jar = await cookies();
+    attribution = readAttribution(form.get('__attribution'), { fbp: jar.get('_fbp')?.value, fbc: jar.get('_fbc')?.value });
+    leadId = jar.get(LEAD_COOKIE)?.value;
+  } catch { /* cookies unavailable: carry on without them */ }
 
   const parsed = schemaFor(QUESTIONNAIRES[slug]).safeParse(raw);
   if (!parsed.success) {
@@ -67,6 +72,7 @@ export async function submitQuestionnaire(_prev: StartState, form: FormData): Pr
       phone: answers.phone,
       email: answers.email,
       attribution,
+      lead_id: leadId,
     });
   } catch (e) {
     console.error('[submitQuestionnaire] createOrder failed:', e);
@@ -92,7 +98,7 @@ export async function submitQuestionnaire(_prev: StartState, form: FormData): Pr
       console.error('[submitQuestionnaire] saveReport failed:', e);
     }
   }
-  try { await store.track('questionnaire_completed', { orderId: order.id, product: slug }); }
+  try { await store.track('questionnaire_completed', { orderId: order.id, leadId, product: slug }); }
   catch { /* tracking is not worth failing an order */ }
   redirect(`/checkout/${order.id}`);
 }

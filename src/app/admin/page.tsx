@@ -8,11 +8,12 @@ import { logout, regenerate, approve, deliver } from './actions';
 import { STATE_LABEL, isPaid, canTransition } from '@/lib/orders/state';
 import { PRODUCTS, rupees } from '@/lib/config/products';
 import { configured } from '@/lib/env';
+import { buildFunnel, STEPS, STEP_LABEL, type FunnelRow } from '@/lib/funnel';
 
 export const metadata: Metadata = { title: 'Admin', robots: { index: false, follow: false } };
 export const dynamic = 'force-dynamic';
 
-export default async function AdminPage() {
+export default async function AdminPage({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
   if (!adminConfigured())
     return <Shell><Notice title="Admin is not configured">
       Set <code className="font-mono">ADMIN_PASSWORD</code> in <code className="font-mono">.env.local</code> (at least 8
@@ -25,6 +26,7 @@ export default async function AdminPage() {
   const paid = orders.filter((o) => isPaid(o.state));
   const revenue = paid.reduce((t, o) => t + o.amount, 0);
   const awaiting = orders.filter((o) => o.state === 'REPORT_READY').length;
+  const days = Math.min(90, Math.max(1, Number((await searchParams).days) || 7));
 
   return (
     <Shell>
@@ -99,7 +101,80 @@ export default async function AdminPage() {
           </table>
         </div>
       )}
+
+      <LeadsFunnel days={days} />
     </Shell>
+  );
+}
+
+/**
+ * Every free-check lead in the window and the furthest step it reached, so
+ * drop-off is visible per person rather than only as Meta's totals.
+ */
+async function LeadsFunnel({ days }: { days: number }) {
+  const since = new Date(Date.now() - days * 86_400_000).toISOString();
+  let rows: FunnelRow[] = [];
+  let counts: Record<string, number> = {};
+  try {
+    const [leads, orders, events] = await Promise.all([
+      store.listLeads(since), store.listOrders(2000), store.listEvents(since),
+    ]);
+    ({ rows, counts } = buildFunnel(leads, orders, events));
+  } catch (e) {
+    return <Notice title="Leads funnel unavailable">{e instanceof Error ? e.message : 'Could not load leads.'}</Notice>;
+  }
+  const fmt = (iso: string) => new Date(iso).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+
+  return (
+    <section className="flex flex-col gap-4 pt-6">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-rule pb-4">
+        <div className="flex flex-col gap-1">
+          <span className="lbl text-sindoor">Leads funnel</span>
+          <h2 className="disp text-[28px] leading-tight">{rows.length} free checks in the last {days} days</h2>
+        </div>
+        <div className="flex gap-2 font-mono text-[10px] uppercase tracking-[.12em]">
+          {[1, 7, 30].map((d) => (
+            <Link key={d} href={`/admin?days=${d}`} className={`border px-2.5 py-1.5 ${d === days ? 'border-sindoor text-sindoor' : 'border-rule text-ink-2'}`}>{d}d</Link>
+          ))}
+        </div>
+      </div>
+      <div className="grid gap-px border border-rule bg-rule sm:grid-cols-3 lg:grid-cols-6">
+        {STEPS.map((s) => <Stat key={s} label={STEP_LABEL[s]} value={String(counts[s] ?? 0)} accent={s === 'payment_failed' && (counts[s] ?? 0) > 0} />)}
+      </div>
+      {rows.length > 0 && (
+        <div className="overflow-x-auto border border-rule">
+          <table className="w-full min-w-[900px] border-collapse text-left text-sm">
+            <thead>
+              <tr className="bg-ink text-[#B8B0A6]">
+                {['When', 'Lead', 'Came from', 'Furthest step', 'Detail'].map((h) => <th key={h} className="lbl px-4 py-3">{h}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map(({ lead, step, orders, failure, payAttempts }) => (
+                <tr key={lead.id} className="border-t border-rule align-top">
+                  <td className="whitespace-nowrap px-4 py-3 font-mono text-xs">{fmt(lead.created_at)}</td>
+                  <td className="px-4 py-3">
+                    <div className="font-semibold">{lead.full_name}</div>
+                    <div className="text-xs text-ink-3">{lead.phone} · {lead.email}</div>
+                  </td>
+                  <td className="px-4 py-3 text-xs">
+                    {lead.attribution?.utm_source
+                      ? <>{lead.attribution.utm_source}{lead.attribution.utm_campaign ? ` / ${lead.attribution.utm_campaign}` : ''}</>
+                      : <span className="text-ink-3">not recorded</span>}
+                  </td>
+                  <td className={`px-4 py-3 font-semibold ${step === 'paid' ? 'text-leaf' : step === 'payment_failed' ? 'text-sindoor' : ''}`}>{STEP_LABEL[step]}</td>
+                  <td className="px-4 py-3 text-xs text-ink-2">
+                    {orders.map((o) => `${o.reference} (${PRODUCTS[o.product_slug]?.name ?? o.product_slug})`).join(', ')}
+                    {payAttempts > 0 && ` · ${payAttempts} payment attempt${payAttempts > 1 ? 's' : ''}`}
+                    {failure && <div className="text-sindoor">{failure}</div>}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
   );
 }
 

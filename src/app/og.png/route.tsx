@@ -1,4 +1,5 @@
 import { ImageResponse } from 'next/og';
+import { fromPrice } from '@/lib/config/products';
 
 export const runtime = 'edge';
 
@@ -72,7 +73,7 @@ export async function GET() {
               marginTop: '8px',
             }}
           >
-            {['From ₹249', 'Instant delivery', 'Email delivery'].map((t) => (
+            {[`From ${fromPrice()}`, 'Instant delivery', 'Email delivery'].map((t) => (
               <div
                 key={t}
                 style={{

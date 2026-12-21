@@ -1,11 +1,13 @@
 'use server';
 
 import { redirect } from 'next/navigation';
+import { cookies } from 'next/headers';
 import { z } from 'zod';
 import { compute } from '@/lib/numerology';
 import { store } from '@/lib/store';
 import { configured } from '@/lib/env';
 import { normalisePhone } from '@/lib/questions/types';
+import { LEAD_COOKIE, readAttribution } from '@/lib/attribution';
 
 const freeCheck = z.object({
   fullName: z.string().trim().min(1, 'Please enter your full name.').max(80, 'That name is too long.')
@@ -48,7 +50,13 @@ export async function runFreeCheck(_prev: CheckState, form: FormData): Promise<C
 
   if (configured.db()) {
     try {
-      await store.createLead({ full_name: fullName, dob, phone, email });
+      const jar = await cookies();
+      const attribution = readAttribution(form.get('__attribution'), {
+        fbp: jar.get('_fbp')?.value, fbc: jar.get('_fbc')?.value,
+      });
+      const lead = await store.createLead({ full_name: fullName, dob, phone, email, attribution });
+      // Lets the order this browser places later point back at this lead.
+      jar.set(LEAD_COOKIE, lead.id, { httpOnly: true, sameSite: 'lax', secure: true, path: '/', maxAge: 60 * 60 * 24 * 30 });
     } catch (e) {
       console.error('[free-check] failed to save lead', e);
     }

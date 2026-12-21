@@ -11,6 +11,7 @@ const pad = (s: string) => s.padStart(2, '0');
 export function FreeCheckForm({ compact = false }: { compact?: boolean }) {
   const [state, action, pending] = useActionState(runFreeCheck, INITIAL);
   const formRef = useRef<HTMLFormElement>(null);
+  const attributionRef = useRef<HTMLInputElement>(null);
   const years = Array.from({ length: 90 }, (_, i) => new Date().getFullYear() - 12 - i);
   const v = state.values ?? {};
 
@@ -22,6 +23,8 @@ export function FreeCheckForm({ compact = false }: { compact?: boolean }) {
         // Lead fires on the result page, once the server has accepted the details.
         trackCustom('SubmitFreeCheck');
         try {
+          // First-touch UTM tags and fbclid, so the lead records which ad it came from.
+          if (attributionRef.current) attributionRef.current.value = sessionStorage.getItem('astrorishi_attr') ?? '';
           const fd = new FormData(formRef.current!);
           sessionStorage.setItem('astrorishi_prefill', JSON.stringify({
             fullName: fd.get('fullName'),
@@ -33,6 +36,7 @@ export function FreeCheckForm({ compact = false }: { compact?: boolean }) {
       }}
       className="flex flex-col gap-4 border border-ink bg-paper-card p-6 sm:p-8"
     >
+      <input ref={attributionRef} type="hidden" name="__attribution" defaultValue="" />
       <div className="flex flex-col gap-1.5 border-b border-rule pb-4">
         <span className="lbl text-sindoor">Free · no payment</span>
         <h2 className={`disp leading-tight ${compact ? 'text-2xl' : 'text-[30px]'}`}>Check your name free</h2>

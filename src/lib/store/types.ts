@@ -4,6 +4,7 @@ import type { ProductSlug } from '@/lib/config/products';
 export interface Attribution {
   utm_source?: string; utm_medium?: string; utm_campaign?: string;
   utm_content?: string; utm_term?: string; fbclid?: string; gclid?: string;
+  fbp?: string; fbc?: string;
   landing_path?: string; referrer?: string;
 }
 
@@ -25,6 +26,8 @@ export interface Order {
   email?: string;
   razorpay_order_id?: string;
   razorpay_payment_id?: string;
+  /** The free check this order came from, when the same browser did one first. */
+  lead_id?: string;
   attribution?: Attribution;
   created_at: string;
   paid_at?: string;
@@ -60,4 +63,8 @@ export interface Store {
   orderForToken(token: string): Promise<Order | null>;
   tokenForOrder(orderId: string): Promise<string | null>;
   track(name: string, props?: Record<string, unknown>): Promise<void>;
+  /** Leads created since the given time, newest first, with their attribution. */
+  listLeads(sinceIso: string): Promise<Lead[]>;
+  /** Funnel events since the given time, oldest first. */
+  listEvents(sinceIso: string): Promise<{ name: string; order_id?: string | null; props?: Record<string, unknown> | null; created_at: string }[]>;
 }

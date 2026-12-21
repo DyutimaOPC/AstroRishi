@@ -95,3 +95,6 @@ export const CONSULTATION = {
   comparePrice: 1499,
   minutes: 15,
 };
+
+/** The cheapest live report, formatted: the "from" price in banners and descriptions. */
+export const fromPrice = (): string => rupees(Math.min(...liveProducts().map((p) => p.price)));

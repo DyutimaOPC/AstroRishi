@@ -2,7 +2,6 @@ export const SITE = {
   whatsapp: '7976042047',
   whatsappLink: 'https://wa.me/7976042047',
   supportEmail: 'help@astrorishi.org',
-  offerEndsOn: '31 October 2026',
   turnaround: 'Instant',
   kundliEta: 'November 2026',
 } as const;

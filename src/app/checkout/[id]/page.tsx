@@ -8,6 +8,7 @@ import { store } from '@/lib/store';
 import { configured } from '@/lib/env';
 import { PRODUCTS, rupees } from '@/lib/config/products';
 import { isPaid } from '@/lib/orders/state';
+import { currentSale } from '@/lib/config/sales';
 
 export const metadata: Metadata = { title: 'Checkout', robots: { index: false, follow: false } };
 
@@ -19,6 +20,7 @@ export default async function CheckoutPage({ params }: { params: Promise<{ id: s
 
   const p = PRODUCTS[order.product_slug];
   const discount = p.comparePrice - p.price;
+  const percentOff = Math.round((discount / p.comparePrice) * 100);
 
   return (
     <>
@@ -42,7 +44,7 @@ export default async function CheckoutPage({ params }: { params: Promise<{ id: s
 
         <div className="flex flex-col gap-2.5 border border-rule bg-paper-card p-4 sm:p-5">
           <Row label="Report price" value={rupees(p.comparePrice)} />
-          <Row label="Launch offer (60% off)" value={`− ${rupees(discount)}`} tone="leaf" />
+          <Row label={`${currentSale()?.name ?? 'Discount'} (${percentOff}% off)`} value={`− ${rupees(discount)}`} tone="leaf" />
           <div className="h-px bg-paper-2" />
           <div className="flex items-baseline justify-between">
             <span className="text-base font-semibold">Total payable</span>

@@ -182,7 +182,7 @@ export function NameChanges() {
 
         <div className="flex flex-wrap items-center gap-4">
           <Link href="/start/name-numerology" className="btn-gold">Get my name report <ArrowRight size={17} /></Link>
-          <span className="font-mono text-[10.5px] uppercase tracking-[.13em] text-ink-3">Instant delivery · ₹249</span>
+          <span className="font-mono text-[10.5px] uppercase tracking-[.13em] text-ink-3">Instant delivery · {rupees(PRODUCTS['name-numerology'].price)}</span>
         </div>
       </div>
     </section>

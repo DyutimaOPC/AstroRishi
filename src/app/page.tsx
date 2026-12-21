@@ -6,6 +6,7 @@ import { FreeCheckForm } from '@/components/FreeCheckForm';
 import { ArrowRight } from '@/components/icons';
 import { liveProducts, PRODUCTS, rupees } from '@/lib/config/products';
 import { SITE } from '@/lib/config/site';
+import { currentSale, longDate, SHOW_SALE_END_DATE } from '@/lib/config/sales';
 
 export const metadata: Metadata = {
   alternates: { canonical: '/' },
@@ -60,6 +61,7 @@ function homeJsonLd() {
 
 export default function Home() {
   const products = liveProducts();
+  const sale = currentSale();
   return (
     <>
       {homeJsonLd().map((ld, i) => (
@@ -105,9 +107,11 @@ export default function Home() {
               <h2 className="disp text-[32px] leading-tight lg:text-[44px]">Pick the report that fits your question.</h2>
             </div>
             <div className="flex flex-col gap-1.5 pb-1">
-              <span className="inline-flex items-center gap-2 whitespace-nowrap border border-sindoor px-3 py-1.5 font-mono text-[10px] uppercase tracking-[.14em] text-sindoor">
-                Janmashtmi sale — ends soon
-              </span>
+              {sale && (
+                <span className="inline-flex items-center gap-2 whitespace-nowrap border border-sindoor px-3 py-1.5 font-mono text-[10px] uppercase tracking-[.14em] text-sindoor">
+                  {sale.name}{SHOW_SALE_END_DATE ? ` — ends ${longDate(sale.until)}` : ''}
+                </span>
+              )}
               <p className="max-w-[34ch] text-[15px] text-ink-2">
                 Every report lists exactly what you receive before you pay.
               </p>

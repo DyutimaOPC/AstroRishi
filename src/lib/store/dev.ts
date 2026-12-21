@@ -77,6 +77,14 @@ export const devStore: Store = {
     const d = await read();
     return Object.entries(d.tokens).find(([, v]) => v === orderId)?.[0] ?? null;
   },
+  async listLeads(sinceIso) {
+    return (await read()).leads.filter((l) => l.created_at >= sinceIso)
+      .sort((a, b) => b.created_at.localeCompare(a.created_at));
+  },
+  async listEvents(sinceIso) {
+    return (await read()).events.filter((e) => e.at >= sinceIso)
+      .map((e) => ({ name: e.name, order_id: null, props: e.props ?? null, created_at: e.at }));
+  },
   async track(name, props) {
     const d = await read(); d.events.push({ name, props, at: new Date().toISOString() });
     if (d.events.length > 2000) d.events = d.events.slice(-2000);

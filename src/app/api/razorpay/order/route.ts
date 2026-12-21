@@ -17,14 +17,29 @@ export async function POST(req: Request) {
   if (!configured.razorpay())
     return NextResponse.json({ error: 'Payments are not configured on this environment.' }, { status: 503 });
 
-  const rzp = await createRazorpayOrder(order.amount, order.reference);
-  await store.updateOrder(orderId, { razorpay_order_id: rzp.id });
-  await store.track('checkout_started', { orderId, amount: order.amount });
+  // One Razorpay order per AstroRishi order, reused for every retry. Razorpay
+  // accepts repeated payment attempts on an order until one succeeds, and a
+  // single id means a late-approved earlier attempt still finds this order.
+  const reused = !!order.razorpay_order_id;
+  let razorpayOrderId = order.razorpay_order_id;
+  if (!razorpayOrderId) {
+    try {
+      const rzp = await createRazorpayOrder(order.amount, order.reference, { order_id: order.id, reference: order.reference });
+      razorpayOrderId = rzp.id;
+      await store.updateOrder(orderId, { razorpay_order_id: rzp.id });
+    } catch (e) {
+      console.error('[razorpay] order creation failed', order.reference, e);
+      await store.track('checkout_error', { orderId, message: e instanceof Error ? e.message.slice(0, 300) : 'unknown' });
+      return NextResponse.json({ error: 'Could not start the payment. Please try again.' }, { status: 502 });
+    }
+  }
+  await store.track('checkout_started', { orderId, amount: order.amount, reused });
 
   return NextResponse.json({
-    razorpayOrderId: rzp.id,
-    amount: rzp.amount,
-    currency: rzp.currency,
+    razorpayOrderId,
+    orderId: order.id,
+    amount: order.amount * 100,
+    currency: 'INR',
     keyId: env.NEXT_PUBLIC_RAZORPAY_KEY_ID ?? env.RAZORPAY_KEY_ID,
     reference: order.reference,
     name: order.full_name,
