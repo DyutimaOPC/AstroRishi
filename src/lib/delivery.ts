@@ -79,4 +79,20 @@ export async function notifyAdmin(event: 'payment' | 'delivery_failed', order: O
   }).catch((e) => console.error('[notify] admin email failed', e));
 }
 
+/** Security alerts to the admin: repeated failed sign-ins, a sign-in from a new address. */
+export async function notifySecurity(subject: string, text: string): Promise<void> {
+  console.warn('[security]', subject);
+  if (!configured.email()) return;
+  await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      from: `AstroRishi <${SITE.supportEmail}>`,
+      to: [env.ADMIN_EMAIL ?? SITE.supportEmail],
+      subject: `[AstroRishi security] ${subject}`,
+      text,
+    }),
+  }).catch((e) => console.error('[notify] security email failed', e));
+}
+
 export const deliveryConfigured = (): boolean => configured.email();

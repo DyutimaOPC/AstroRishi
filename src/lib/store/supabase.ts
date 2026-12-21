@@ -134,6 +134,14 @@ export const supabaseStore: Store = {
     if (error) throw error;
     return rows<Lead>(data as unknown as Lead[]);
   },
+  async countEvents(name, sinceIso, propsMatch) {
+    let q = db().from('events').select('id', { count: 'exact', head: true })
+      .eq('name', name).gte('created_at', sinceIso);
+    for (const [k, v] of Object.entries(propsMatch ?? {})) q = q.eq(`props->>${k}`, v);
+    const { count, error } = await q;
+    if (error) throw error;
+    return count ?? 0;
+  },
   async listEvents(sinceIso) {
     const { data, error } = await db().from('events')
       .select('name, order_id, props, created_at')

@@ -65,6 +65,8 @@ export interface Store {
   track(name: string, props?: Record<string, unknown>): Promise<void>;
   /** Leads created since the given time, newest first, with their attribution. */
   listLeads(sinceIso: string): Promise<Lead[]>;
+  /** How many events of one name since a time, optionally only those whose props match. */
+  countEvents(name: string, sinceIso: string, propsMatch?: Record<string, string>): Promise<number>;
   /** Funnel events since the given time, oldest first. */
   listEvents(sinceIso: string): Promise<{ name: string; order_id?: string | null; props?: Record<string, unknown> | null; created_at: string }[]>;
 }

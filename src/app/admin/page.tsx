@@ -2,7 +2,9 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 import { store } from '@/lib/store';
 import { storeKind } from '@/lib/store';
-import { isAdmin, adminConfigured } from '@/lib/admin';
+import { isAdmin, adminConfigured, totpConfigured, passwordIsWeak } from '@/lib/admin';
+import { newTotpSecret, otpauthUri } from '@/lib/totp';
+import { hoursAgoIso } from '@/lib/time';
 import { AdminLogin } from '@/components/AdminLogin';
 import { logout, regenerate, approve, deliver } from './actions';
 import { STATE_LABEL, isPaid, canTransition } from '@/lib/orders/state';
@@ -20,7 +22,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       characters) and restart the server.
     </Notice></Shell>;
 
-  if (!(await isAdmin())) return <Shell><AdminLogin /></Shell>;
+  if (!(await isAdmin())) return <Shell><AdminLogin needsCode={totpConfigured()} /></Shell>;
 
   const orders = await store.listOrders(200);
   const paid = orders.filter((o) => isPaid(o.state));
@@ -103,7 +105,56 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       )}
 
       <LeadsFunnel days={days} />
+
+      <SecurityPanel />
     </Shell>
+  );
+}
+
+/** Sign-in protection status, and the steps to turn on two-step sign-in. */
+async function SecurityPanel() {
+  const day = hoursAgoIso(24);
+  let failed: number | null = null;
+  try { failed = await store.countEvents('admin_login_failed', day); } catch { /* shown as unknown */ }
+  const twoStep = totpConfigured();
+  const secret = twoStep ? null : newTotpSecret();
+
+  return (
+    <section className="flex flex-col gap-4 pt-6">
+      <div className="flex flex-col gap-1 border-b border-rule pb-4">
+        <span className="lbl text-sindoor">Security</span>
+        <h2 className="disp text-[28px] leading-tight">Admin sign-in</h2>
+      </div>
+      <div className="grid gap-px border border-rule bg-rule sm:grid-cols-3">
+        <Stat label="Two-step sign-in" value={twoStep ? 'On' : 'Off'} accent={!twoStep} />
+        <Stat label="Password" value={passwordIsWeak() ? 'Too short' : 'OK'} accent={passwordIsWeak()} />
+        <Stat label="Failed sign-ins, 24h" value={failed === null ? '?' : String(failed)} accent={(failed ?? 0) > 0} />
+      </div>
+      <p className="text-sm leading-relaxed text-ink-2">
+        Five wrong attempts from one address pause sign-in there for 15 minutes; fifty from anywhere in an hour pause it
+        for everyone. Each lock, and each sign-in from a new address, is emailed to the admin address.
+      </p>
+      {passwordIsWeak() && (
+        <Notice title="Use a longer password">
+          ADMIN_PASSWORD is under 16 characters. Generate a long random one in a password manager, put it in Vercel →
+          astro-rishi → Settings → Environment Variables, and redeploy. Changing it signs out every session.
+        </Notice>
+      )}
+      {secret && (
+        <div className="flex flex-col gap-3 border border-rule bg-paper-card p-6 text-[15px] leading-relaxed">
+          <h3 className="disp text-2xl">Turn on two-step sign-in</h3>
+          <ol className="list-decimal space-y-2 pl-5 text-ink-2">
+            <li>In Google Authenticator, 1Password, Authy or similar, add an account by entering this setup key:
+              <code className="mt-1 block select-all break-all border border-rule bg-paper px-3 py-2 font-mono text-sm text-ink">{secret}</code>
+              (or open <a className="underline" href={otpauthUri(secret, 'admin')}>this setup link</a> on your phone).</li>
+            <li>In Vercel → astro-rishi → Settings → Environment Variables, add <code className="font-mono">ADMIN_TOTP_SECRET</code> with
+              the same key, then redeploy.</li>
+            <li>From then on, sign-in asks for the six-digit code as well as the password.</li>
+          </ol>
+          <p className="text-xs text-ink-3">A new key is shown each time this page loads. Use the one you entered in your app for both steps.</p>
+        </div>
+      )}
+    </section>
   );
 }
 

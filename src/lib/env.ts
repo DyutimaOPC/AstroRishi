@@ -13,6 +13,8 @@ const schema = z.object({
   NEXT_PUBLIC_RAZORPAY_KEY_ID: z.string().min(1).optional(),
   RESEND_API_KEY: z.string().min(1).optional(),
   ADMIN_PASSWORD: z.string().min(8).optional(),
+  /** Base32 secret from /admin's two-step setup. When set, sign-in also needs the authenticator code. */
+  ADMIN_TOTP_SECRET: z.string().regex(/^[A-Z2-7=\s]{16,}$/i, 'ADMIN_TOTP_SECRET must be a base32 secret').optional(),
   NEXT_PUBLIC_META_PIXEL_ID: z.string().optional(),
   META_CAPI_TOKEN: z.string().optional(),
   ADMIN_EMAIL: z.string().email().optional(),

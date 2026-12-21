@@ -81,6 +81,10 @@ export const devStore: Store = {
     return (await read()).leads.filter((l) => l.created_at >= sinceIso)
       .sort((a, b) => b.created_at.localeCompare(a.created_at));
   },
+  async countEvents(name, sinceIso, propsMatch) {
+    return (await read()).events.filter((e) => e.name === name && e.at >= sinceIso
+      && Object.entries(propsMatch ?? {}).every(([k, v]) => e.props?.[k] === v)).length;
+  },
   async listEvents(sinceIso) {
     return (await read()).events.filter((e) => e.at >= sinceIso)
       .map((e) => ({ name: e.name, order_id: null, props: e.props ?? null, created_at: e.at }));
