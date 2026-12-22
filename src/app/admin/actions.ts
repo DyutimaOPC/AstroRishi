@@ -1,5 +1,6 @@
 'use server';
 
+import { runReminders } from '@/lib/reminders/run';
 import { revalidatePath } from 'next/cache';
 import { credentialsValid, startSession, signOut, isAdmin } from '@/lib/admin';
 import { POLICY, check, client, recordFailure, slowDown } from '@/lib/bruteForce';
@@ -89,5 +90,12 @@ export async function deliver(formData: FormData): Promise<void> {
   assertTransition(order.state, 'DELIVERED');
   await store.updateOrder(orderId, { state: 'DELIVERED', delivered_at: new Date().toISOString() });
   await store.track('report_delivered', { orderId, email: sent });
+  revalidatePath('/admin');
+}
+
+/** Sends whatever reminders are due now, the same as the scheduled run. */
+export async function sendRemindersNow(): Promise<void> {
+  if (!(await isAdmin())) throw new Error('Not signed in');
+  await runReminders({ dryRun: false });
   revalidatePath('/admin');
 }

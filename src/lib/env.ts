@@ -15,6 +15,16 @@ const schema = z.object({
   ADMIN_PASSWORD: z.string().min(8).optional(),
   /** Base32 secret from /admin's two-step setup. When set, sign-in also needs the authenticator code. */
   ADMIN_TOTP_SECRET: z.string().regex(/^[A-Z2-7=\s]{16,}$/i, 'ADMIN_TOTP_SECRET must be a base32 secret').optional(),
+  /** Vercel sends it as a Bearer token on cron calls; the reminder job refuses any call without it. */
+  CRON_SECRET: z.string().min(16, 'CRON_SECRET must be at least 16 characters').optional(),
+  /** Reminder emails: off (default, preview only), payments (unpaid orders only) or all (also free-check leads). */
+  REMINDERS: z.enum(['off', 'payments', 'all']).catch('off').default('off'),
+  /** Most reminder emails in any 24 hours. Leaves Resend's free 100/day for report emails. */
+  REMINDER_DAILY_CAP: z.coerce.number().int().min(0).max(1000).catch(40).default(40),
+  /** Signs unsubscribe links. Falls back to the Supabase service key when unset. */
+  EMAIL_LINK_SECRET: z.string().min(16).optional(),
+  /** Only for local testing against a mock; leave unset in production. */
+  RESEND_API_URL: z.string().url().optional(),
   NEXT_PUBLIC_META_PIXEL_ID: z.string().optional(),
   META_CAPI_TOKEN: z.string().optional(),
   ADMIN_EMAIL: z.string().email().optional(),

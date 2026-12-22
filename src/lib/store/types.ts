@@ -68,5 +68,6 @@ export interface Store {
   /** How many events of one name since a time, optionally only those whose props match. */
   countEvents(name: string, sinceIso: string, propsMatch?: Record<string, string>): Promise<number>;
   /** Funnel events since the given time, oldest first. */
-  listEvents(sinceIso: string): Promise<{ name: string; order_id?: string | null; props?: Record<string, unknown> | null; created_at: string }[]>;
+  /** Events since a time, oldest first; pass names to fetch only those. */
+  listEvents(sinceIso: string, names?: string[]): Promise<{ name: string; order_id?: string | null; props?: Record<string, unknown> | null; created_at: string }[]>;
 }

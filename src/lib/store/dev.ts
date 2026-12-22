@@ -85,9 +85,13 @@ export const devStore: Store = {
     return (await read()).events.filter((e) => e.name === name && e.at >= sinceIso
       && Object.entries(propsMatch ?? {}).every(([k, v]) => e.props?.[k] === v)).length;
   },
-  async listEvents(sinceIso) {
-    return (await read()).events.filter((e) => e.at >= sinceIso)
-      .map((e) => ({ name: e.name, order_id: null, props: e.props ?? null, created_at: e.at }));
+  async listEvents(sinceIso, names) {
+    return (await read()).events.filter((e) => e.at >= sinceIso && (!names?.length || names.includes(e.name)))
+      .map((e) => ({
+        name: e.name,
+        order_id: typeof e.props?.orderId === 'string' ? e.props.orderId : null,
+        props: e.props ?? null, created_at: e.at,
+      }));
   },
   async track(name, props) {
     const d = await read(); d.events.push({ name, props, at: new Date().toISOString() });

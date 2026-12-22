@@ -14,7 +14,7 @@ const UPDATED = 'September 2026';
 
 export const POLICIES: PolicyDoc[] = [
   {
-    slug: 'privacy-policy', title: 'Privacy Policy', updated: UPDATED,
+    slug: 'privacy-policy', title: 'Privacy Policy', updated: 'December 2026',
     summary: 'What we collect, why we collect it, and what we never do with it.',
     sections: [
       { heading: 'Who we are', body: [`This site is operated by AstroRishi. You can reach us at ${EMAIL} or on WhatsApp at ${WA}.`] },
@@ -26,7 +26,8 @@ export const POLICIES: PolicyDoc[] = [
       ]},
       { heading: 'Why we collect it', body: [
         'Your name and birth details are the raw material of your report — without them there is nothing to calculate. Your contact details exist so we can send you what you paid for and answer you if you write to us.',
-        'We do not sell your data. We do not share it with advertisers. We do not use your name, your details or your report in marketing.',
+        'If you do the free name check, or start an order and do not finish paying, we may email you up to three reminders about it. Each one has a one-click link to stop them, and they stop on their own once you pay.',
+        'We do not sell your data. We do not share it with advertisers. Apart from those reminders, we do not use your name, your details or your report in marketing.',
       ]},
       { heading: 'Who can see it', body: [
         'Only the people preparing and checking your report. Reports are reachable at a private link containing a long random token; they are not listed, indexed or searchable.',

@@ -8,6 +8,7 @@ import { store } from '@/lib/store';
 import { configured } from '@/lib/env';
 import { normalisePhone } from '@/lib/questions/types';
 import { LEAD_COOKIE, readAttribution } from '@/lib/attribution';
+import { freeCheckToken } from '@/lib/numerology/freeCheck';
 
 const freeCheck = z.object({
   fullName: z.string().trim().min(1, 'Please enter your full name.').max(80, 'That name is too long.')
@@ -62,6 +63,5 @@ export async function runFreeCheck(_prev: CheckState, form: FormData): Promise<C
     }
   }
 
-  const token = Buffer.from(`${fullName}|${dob}`).toString('base64url');
-  redirect(`/check/${token}`);
+  redirect(`/check/${freeCheckToken(fullName, dob)}`);
 }

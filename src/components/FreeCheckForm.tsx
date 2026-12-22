@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState, useRef } from 'react';
+import Link from 'next/link';
 import { runFreeCheck, type CheckState } from '@/app/check/actions';
 import { Lock } from './icons';
 import { trackCustom } from './Analytics';
@@ -92,6 +93,10 @@ export function FreeCheckForm({ compact = false }: { compact?: boolean }) {
 
       <p className="flex items-center justify-center gap-2 text-center text-[12.5px] text-ink-3">
         <Lock size={13} /> No signup. Your details are never shown to anyone else.
+      </p>
+      <p className="-mt-2 text-center text-[11.5px] leading-snug text-ink-3">
+        We may email you up to three reminders about your result, each with a one-click unsubscribe.{' '}
+        <Link href="/privacy-policy" className="text-ink-3 underline">Privacy policy</Link>
       </p>
     </form>
   );

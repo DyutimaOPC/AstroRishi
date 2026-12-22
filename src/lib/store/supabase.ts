@@ -142,10 +142,10 @@ export const supabaseStore: Store = {
     if (error) throw error;
     return count ?? 0;
   },
-  async listEvents(sinceIso) {
-    const { data, error } = await db().from('events')
-      .select('name, order_id, props, created_at')
-      .gte('created_at', sinceIso).order('created_at', { ascending: true }).limit(10000);
+  async listEvents(sinceIso, names) {
+    let q = db().from('events').select('name, order_id, props, created_at').gte('created_at', sinceIso);
+    if (names?.length) q = q.in('name', names);
+    const { data, error } = await q.order('created_at', { ascending: true }).limit(10000);
     if (error) throw error;
     return rows(data as { name: string; order_id: string | null; props: Record<string, unknown> | null; created_at: string }[]);
   },
